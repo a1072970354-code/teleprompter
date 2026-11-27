@@ -62,6 +62,9 @@ header h1{font-size:17px;font-weight:600;margin:0;flex:1}
 #inner p{margin:0 0 .55em}
 #inner .b{font-weight:800}
 #inner .pause{color:var(--accent);font-size:.55em;letter-spacing:.3em;opacity:.9}
+#docTitle{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:0;right:0;
+  text-align:center;font-size:12px;color:var(--dim);pointer-events:none;z-index:5;
+  letter-spacing:.04em;opacity:.8}
 #readline{position:absolute;left:0;right:0;top:34%;height:0;border-top:2px solid var(--line);
   box-shadow:0 0 12px rgba(52,211,153,.55);pointer-events:none;opacity:.85}
 #readline:before,#readline:after{content:"";position:absolute;top:-6px;width:0;height:0;
@@ -160,6 +163,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:22px}
 <!-- 提词 -->
 <div class="view" id="v-prompt">
   <div id="stage">
+    <div id="docTitle"></div>
     <div id="inner"></div>
     <div id="readline"></div>
   </div>
@@ -341,6 +345,7 @@ function openPrompt(id){
   const plain = cur.body.replace(/[#*\[\]　\s]|停/g, '');
   totalSec = Math.max(3, Math.round(plain.length / 4.5));
   show('v-prompt');
+  $('#docTitle').textContent = cur.title;
   applyTheme(); applyMirror();
   $('#rngSize').value = set.fs;
   $('#btnMode').classList.toggle('on', set.mode==='page');
@@ -392,7 +397,7 @@ function tick(t){
     return;
   }
   offset += set.speed * dt;
-  if(offset >= maxOffset){ offset = maxOffset; stop(); }
+  if(offset >= maxOffset){ offset = maxOffset; stop(); toast('已经到结尾了'); }
   $('#inner').style.transform = `translateY(${-offset}px)`;
   $('#pageinfo').textContent = `已滚 ${Math.round(offset)} 像素 · 全篇约 ${fmtDur(totalSec)}`;
   raf = requestAnimationFrame(tick);
