@@ -180,16 +180,34 @@ function renderLib(){
     const el = document.createElement('div');
     el.className = 'doc';
     el.innerHTML = `<div class="t"><div class="name"></div><div class="meta"></div></div>
-                    <button class="btn primary go">提词</button><button class="del">删除</button>`;
+                    <button class="btn share">分享</button>
+                    <button class="btn primary go">提词</button><button class="del">删</button>`;
     el.querySelector('.name').textContent = d.title;
     const pages = d.body.split(/\n\s*---\s*\n/).length;
     el.querySelector('.meta').textContent = `${fmtTime(d.updated)} · ${d.body.length} 字 · ${pages} 屏`;
     el.querySelector('.go').onclick = () => openPrompt(d.id);
+    el.querySelector('.share').onclick = () => shareDoc(d);
     el.querySelector('.del').onclick = () => {
       if(confirm('删除《' + d.title + '》？')){ docs = docs.filter(x=>x.id!==d.id); saveDocs(); renderLib(); }
     };
     box.appendChild(el);
   });
+}
+
+/* 分享稿件：iOS 走系统分享面板（可直接 AirDrop 给对方），不支持时复制全文 */
+async function shareDoc(d){
+  const file = new File([d.body], d.title + '.md', {type:'text/markdown'});
+  try{
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file], title:d.title});
+      return;
+    }
+    await navigator.clipboard.writeText(d.body);
+    toast('已复制全文，可直接粘贴');
+  }catch(err){
+    if(err && err.name === 'AbortError') return;
+    toast('分享失败，试试复制');
+  }
 }
 
 /* ---------- 视图 ---------- */
