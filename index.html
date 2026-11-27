@@ -174,8 +174,8 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:22px}
       <button class="big" id="btnNext">下一页 ▶</button>
     </div>
     <div class="row">
-      <button class="pill" id="btnSizeDn">A−</button>
-      <button class="pill" id="btnSizeUp">A+</button>
+      <button class="pill" id="btnSizeDn">字−</button>
+      <button class="pill" id="btnSizeUp">字+</button>
       <button class="pill" id="btnSlow">慢</button>
       <button class="pill" id="btnFast">快</button>
       <button class="pill" id="btnFull">全屏</button>
@@ -217,7 +217,7 @@ const $ = s => document.querySelector(s);
 const LS_DOCS = 'tp_docs_v1', LS_SET = 'tp_settings_v1';
 
 /* ---------- 设置 ---------- */
-const defSet = {fs:64, speed:75, mode:'page', theme:'dark', mx:false, my:false, count:true};
+const defSet = {fs:64, speed:75, mode:'page', theme:'dark', mx:false, my:false, count:true, fsManual:false};
 let set = Object.assign({}, defSet, JSON.parse(localStorage.getItem(LS_SET) || '{}'));
 const saveSet = () => localStorage.setItem(LS_SET, JSON.stringify(set));
 
@@ -344,6 +344,7 @@ function openPrompt(id){
   page = 0; offset = 0; playing = false;
   const plain = cur.body.replace(/[#*\[\]　\s]|停/g, '');
   totalSec = Math.max(3, Math.round(plain.length / 4.5));
+  if(!set.fsManual){ set.fs = autoSize(); }
   show('v-prompt');
   $('#docTitle').textContent = cur.title;
   applyTheme(); applyMirror();
@@ -444,6 +445,7 @@ $('#btnPlay').onclick = () => playing ? stop() : startWithCount();
 $('#btnBackLib2').onclick = () => { stop(); releaseWakeLock(); show('v-lib'); renderLib(); };
 $('#btnEdit2').onclick = () => { stop(); releaseWakeLock(); openEdit(cur); };
 $('#rngSize').oninput = e => {
+  set.fsManual = true;
   set.fs = +e.target.value; saveSet();
   document.documentElement.style.setProperty('--fs', set.fs+'px');
   renderPage();
@@ -489,6 +491,7 @@ $('#guideOk').onclick = () => { $('#guide').classList.remove('on'); localStorage
 
 /* 新功能实现 */
 function bumpSize(d){
+  set.fsManual = true;
   set.fs = Math.max(24, Math.min(160, set.fs + d));
   saveSet();
   document.documentElement.style.setProperty('--fs', set.fs+'px');
@@ -602,8 +605,19 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* 转屏重排 */
-window.addEventListener('resize', () => { if($('#v-prompt').classList.contains('on')) renderPage(); });
-window.addEventListener('orientationchange', () => setTimeout(()=>{ if($('#v-prompt').classList.contains('on')) renderPage(); }, 250));
+const isLandscape = () => window.innerWidth > window.innerHeight;
+function autoSize(){ return isLandscape() ? 72 : 52; }
+function onOrient(){
+  if(!$('#v-prompt').classList.contains('on')) return;
+  if(!set.fsManual){
+    set.fs = autoSize();
+    $('#rngSize').value = set.fs;
+    document.documentElement.style.setProperty('--fs', set.fs + 'px');
+  }
+  renderPage();
+}
+window.addEventListener('resize', onOrient);
+window.addEventListener('orientationchange', () => setTimeout(onOrient, 250));
 
 function toast(msg){
   const t = $('#toast');
