@@ -62,7 +62,7 @@ header h1{font-size:17px;font-weight:600;margin:0;flex:1}
 #inner p{margin:0 0 .55em}
 #inner .b{font-weight:800}
 #inner .pause{color:var(--accent);font-size:.55em;letter-spacing:.3em;opacity:.9}
-#readline{position:absolute;left:0;right:0;height:0;border-top:2px solid var(--line);
+#readline{position:absolute;left:0;right:0;top:34%;height:0;border-top:2px solid var(--line);
   box-shadow:0 0 12px rgba(52,211,153,.55);pointer-events:none;opacity:.85}
 #readline:before,#readline:after{content:"";position:absolute;top:-6px;width:0;height:0;
   border:6px solid transparent}
@@ -75,20 +75,59 @@ header h1{font-size:17px;font-weight:600;margin:0;flex:1}
   transition:transform .22s ease,opacity .22s ease}
 body.light #bar{background:rgba(255,255,255,.94)}
 #bar.hide{transform:translateY(110%);opacity:0;pointer-events:none}
-.row{display:flex;gap:8px;align-items:center}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .row .grow{flex:1}
 .pill{border:1px solid var(--border);background:transparent;color:var(--fg);
-  font-family:inherit;font-size:13px;padding:7px 10px;border-radius:9px;white-space:nowrap}
+  font-family:inherit;font-size:14px;padding:9px 12px;border-radius:10px;white-space:nowrap}
 .pill.on{background:var(--accent);color:#04140d;border-color:var(--accent);font-weight:600}
 .pill:active{opacity:.65}
 .slider{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
 .slider label{font-size:11px;color:var(--dim);white-space:nowrap}
 input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:22px}
 #pageinfo{font-size:12px;color:var(--dim);text-align:center}
-.toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);
-  background:rgba(0,0,0,.82);color:#fff;font-size:13px;padding:9px 16px;border-radius:20px;
-  opacity:0;transition:opacity .2s;pointer-events:none;z-index:99}
+.toast{position:fixed;left:50%;top:28%;transform:translateX(-50%);
+  background:rgba(0,0,0,.88);color:#fff;font-size:15px;line-height:1.45;text-align:center;
+  padding:13px 20px;border-radius:22px;max-width:86vw;
+  opacity:0;transition:opacity .25s;pointer-events:none;z-index:120}
 .toast.on{opacity:1}
+
+/* 主操作大按钮 */
+.row.main{gap:10px}
+.big{flex:1;min-height:54px;border-radius:14px;border:1px solid var(--border);
+  background:var(--card);color:var(--fg);font-size:16px;font-weight:600;font-family:inherit;
+  display:flex;align-items:center;justify-content:center;padding:0 6px}
+.big:active{opacity:.6}
+.big.play{background:var(--accent);color:#04140d;border-color:var(--accent);flex:1.25;font-size:17px}
+#moreRow{display:none;flex-wrap:wrap}
+#moreRow.on{display:flex}
+#moreRow .pill{flex:1 1 30%}
+
+/* 全屏后的小圆点（给找不到按钮的人留的活口） */
+#hintDot{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom) + 14px);
+  width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.10);color:var(--fg);
+  border:1px solid var(--border);display:none;align-items:center;justify-content:center;
+  font-size:18px;z-index:60;transition:opacity .8s}
+#hintDot.on{display:flex}
+#hintDot.dim{opacity:.18}
+
+/* 新手引导 */
+.guide{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;
+  align-items:center;justify-content:center;padding:24px;z-index:110}
+.guide.on{display:flex}
+.guide .card{background:#17171c;border:1px solid var(--border);border-radius:18px;
+  padding:22px;max-width:330px;width:100%;color:#f4f4f5}
+.guide .g-title{font-size:18px;font-weight:700;margin-bottom:14px;color:#34d399}
+.guide .g-row{font-size:15px;line-height:1.55;margin:9px 0}
+.guide .g-row b{color:#34d399}
+.guide .g-tip{font-size:12.5px;color:#8a8a92;margin:14px 0 18px;line-height:1.6}
+.guide .btn{width:100%;padding:14px;font-size:16px}
+
+/* 3-2-1 倒数 */
+#countdown{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+  font-size:130px;font-weight:800;color:var(--accent);z-index:90;pointer-events:none;
+  text-shadow:0 0 46px rgba(52,211,153,.55)}
+#countdown.on{display:flex}
+
 @media (orientation:landscape){
   #inner{padding-left:max(24px, env(safe-area-inset-left));padding-right:max(24px, env(safe-area-inset-right))}
 }
@@ -125,27 +164,47 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:22px}
     <div id="readline"></div>
   </div>
   <div id="bar">
-    <div class="row">
-      <button class="pill on" id="btnMode">分页</button>
-      <button class="pill" id="btnPlay">▶︎ 开始</button>
-      <button class="pill grow" id="btnEdit2">编辑</button>
-      <button class="pill" id="btnBackLib2">返回</button>
+    <div class="row main">
+      <button class="big" id="btnPrev">◀ 上一页</button>
+      <button class="big play" id="btnPlay">▶︎ 开始</button>
+      <button class="big" id="btnNext">下一页 ▶</button>
     </div>
     <div class="row">
-      <div class="slider"><label>字号</label><input type="range" id="rngSize" min="24" max="160" step="2"></div>
-      <div class="slider"><label>速度</label><input type="range" id="rngSpeed" min="5" max="160" step="5"></div>
+      <button class="pill" id="btnSizeDn">A−</button>
+      <button class="pill" id="btnSizeUp">A+</button>
+      <button class="pill" id="btnSlow">慢</button>
+      <button class="pill" id="btnFast">快</button>
+      <button class="pill" id="btnFull">全屏</button>
+      <button class="pill" id="btnMore">更多 ▾</button>
     </div>
-    <div class="row">
+    <div class="row" id="moreRow">
+      <button class="pill" id="btnMode">分页模式</button>
       <button class="pill" id="btnMirrorX">左右镜像</button>
       <button class="pill" id="btnMirrorY">上下镜像</button>
       <button class="pill" id="btnTheme">黑底</button>
-      <button class="pill grow" id="btnHideBar">隐藏控制条</button>
+      <button class="pill" id="btnCount">倒数3秒</button>
+      <button class="pill" id="btnRestart">回开头</button>
+      <button class="pill" id="btnEdit2">改稿</button>
+      <button class="pill" id="btnBackLib2">回列表</button>
+      <div class="slider" style="flex:1 1 100%"><label>字号</label><input type="range" id="rngSize" min="24" max="160" step="2"></div>
     </div>
     <div id="pageinfo"></div>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
+<div id="hintDot">⋯</div>
+<div id="countdown"></div>
+<div class="guide" id="guide">
+  <div class="card">
+    <div class="g-title">三步就会</div>
+    <div class="g-row">👆 <b>轻点屏幕</b>　开始 / 暂停</div>
+    <div class="g-row">👈👉 <b>左右滑动</b>　翻到下一页</div>
+    <div class="g-row">🔘 <b>底部按钮</b>　字号、速度、全屏</div>
+    <div class="g-tip">点了「全屏」按钮会藏起来，这时轻点一下屏幕，按钮就回来。</div>
+    <button class="btn primary" id="guideOk">知道了</button>
+  </div>
+</div>
 
 <script>
 (() => {
@@ -154,7 +213,7 @@ const $ = s => document.querySelector(s);
 const LS_DOCS = 'tp_docs_v1', LS_SET = 'tp_settings_v1';
 
 /* ---------- 设置 ---------- */
-const defSet = {fs:64, speed:40, mode:'page', theme:'dark', mx:false, my:false};
+const defSet = {fs:64, speed:75, mode:'page', theme:'dark', mx:false, my:false, count:true};
 let set = Object.assign({}, defSet, JSON.parse(localStorage.getItem(LS_SET) || '{}'));
 const saveSet = () => localStorage.setItem(LS_SET, JSON.stringify(set));
 
@@ -256,6 +315,7 @@ let playing = false;
 let offset = 0;          // 滚动模式位移
 let lastT = 0, raf = 0;
 let wakeLock = null;
+let totalSec = 0;
 
 function inline(s){
   return s.replace(/&/g,'&amp;').replace(/</g,'&lt;')
@@ -278,15 +338,17 @@ function openPrompt(id){
   if(!cur) return;
   sections = cur.body.split(/\n\s*---\s*\n/).map(md2html);
   page = 0; offset = 0; playing = false;
+  const plain = cur.body.replace(/[#*\[\]　\s]|停/g, '');
+  totalSec = Math.max(3, Math.round(plain.length / 4.5));
   show('v-prompt');
   applyTheme(); applyMirror();
   $('#rngSize').value = set.fs;
-  $('#rngSpeed').value = set.speed;
   $('#btnMode').classList.toggle('on', set.mode==='page');
-  $('#btnMode').textContent = set.mode==='page' ? '分页' : '滚动';
+  $('#btnMode').textContent = set.mode==='page' ? '分页模式' : '滚动模式';
   document.documentElement.style.setProperty('--fs', set.fs+'px');
   renderPage();
   requestWakeLock();
+  if(!localStorage.getItem('tp_guide_seen')) $('#guide').classList.add('on');
 }
 
 function renderPage(){
@@ -304,17 +366,17 @@ function renderPage(){
       fs -= 2; document.documentElement.style.setProperty('--fs', fs+'px');
     }
     inner.style.paddingTop = Math.max(0, (H - inner.scrollHeight)/2) + 'px';
-    $('#pageinfo').textContent = `${page+1} / ${sections.length}　（点屏幕播放/暂停，左右滑翻页）`;
+    $('#pageinfo').textContent = `第 ${page+1} / ${sections.length} 页　·　全篇约 ${fmtDur(totalSec)}`;
     $('#readline').style.display = 'none';
   }else{
     inner.innerHTML = sections.map(s=>`<div class="sec">${s}</div>`).join('');
     document.documentElement.style.setProperty('--fs', set.fs+'px');
-    inner.style.paddingTop = '45vh';
+    inner.style.paddingTop = '32vh';
     inner.style.paddingBottom = '60vh';
     maxOffset = Math.max(0, inner.scrollHeight - H);
     offset = Math.min(offset, maxOffset);
     inner.style.transform = `translateY(${-offset}px)`;
-    $('#pageinfo').textContent = `连续滚动　${(offset/1000).toFixed(1)} 千像素`;
+    $('#pageinfo').textContent = `已滚 ${Math.round(offset)} 像素 · 全篇约 ${fmtDur(totalSec)}`;
     $('#readline').style.display = 'block';
   }
 }
@@ -332,7 +394,7 @@ function tick(t){
   offset += set.speed * dt;
   if(offset >= maxOffset){ offset = maxOffset; stop(); }
   $('#inner').style.transform = `translateY(${-offset}px)`;
-  $('#pageinfo').textContent = `连续滚动　${(offset/1000).toFixed(1)} 千像素`;
+  $('#pageinfo').textContent = `已滚 ${Math.round(offset)} 像素 · 全篇约 ${fmtDur(totalSec)}`;
   raf = requestAnimationFrame(tick);
 }
 function play(){
@@ -369,11 +431,11 @@ $('#btnMode').onclick = () => {
   set.mode = set.mode === 'page' ? 'scroll' : 'page';
   saveSet(); stop();
   $('#btnMode').classList.toggle('on', set.mode==='page');
-  $('#btnMode').textContent = set.mode==='page' ? '分页' : '滚动';
+  $('#btnMode').textContent = set.mode==='page' ? '分页模式' : '滚动模式';
   if(set.mode==='scroll') offset = 0;
   renderPage();
 };
-$('#btnPlay').onclick = () => playing ? stop() : play();
+$('#btnPlay').onclick = () => playing ? stop() : startWithCount();
 $('#btnBackLib2').onclick = () => { stop(); releaseWakeLock(); show('v-lib'); renderLib(); };
 $('#btnEdit2').onclick = () => { stop(); releaseWakeLock(); openEdit(cur); };
 $('#rngSize').oninput = e => {
@@ -381,7 +443,6 @@ $('#rngSize').oninput = e => {
   document.documentElement.style.setProperty('--fs', set.fs+'px');
   renderPage();
 };
-$('#rngSpeed').oninput = e => { set.speed = +e.target.value; saveSet(); };
 $('#btnMirrorX').onclick = () => { set.mx = !set.mx; saveSet(); applyMirror();
   $('#btnMirrorX').classList.toggle('on', set.mx); };
 $('#btnMirrorY').onclick = () => { set.my = !set.my; saveSet(); applyMirror();
@@ -391,8 +452,78 @@ $('#btnTheme').onclick = () => {
   set.theme = order[(order.indexOf(set.theme)+1) % order.length];
   saveSet(); applyTheme();
   $('#btnTheme').textContent = set.theme==='dark' ? '黑底' : set.theme==='light' ? '白底' : '黄字';
+  toast(set.theme==='dark' ? '黑底白字' : set.theme==='light' ? '白底黑字' : '黑底黄字');
 };
-$('#btnHideBar').onclick = () => $('#bar').classList.add('hide');
+$('#btnFull').onclick = () => enterFull();
+$('#btnMore').onclick = () => {
+  const r = $('#moreRow');
+  r.classList.toggle('on');
+  $('#btnMore').textContent = r.classList.contains('on') ? '收起 ▴' : '更多 ▾';
+};
+$('#btnPrev').onclick = () => {
+  if(set.mode === 'page'){ page = Math.max(0, page-1); renderPage(); toast(page ? `第 ${page+1} 页` : '已经是第一页'); }
+  else { offset = Math.max(0, offset - Math.round($('#stage').clientHeight*0.7)); $('#inner').style.transform = `translateY(${-offset}px)`; toast('往上翻'); }
+};
+$('#btnNext').onclick = () => {
+  if(set.mode === 'page'){ page = Math.min(sections.length-1, page+1); renderPage(); toast(page === sections.length-1 ? '最后一页' : `第 ${page+1} 页`); }
+  else { offset = Math.min(maxOffset, offset + Math.round($('#stage').clientHeight*0.7)); $('#inner').style.transform = `translateY(${-offset}px)`; toast('往下翻'); }
+};
+$('#btnSizeUp').onclick = () => bumpSize(8);
+$('#btnSizeDn').onclick = () => bumpSize(-8);
+$('#btnSlow').onclick = () => { set.speed = Math.max(5, set.speed - 10); saveSet(); toast('速度 ' + set.speed); };
+$('#btnFast').onclick = () => { set.speed = Math.min(160, set.speed + 10); saveSet(); toast('速度 ' + set.speed); };
+$('#btnRestart').onclick = () => { stop(); page = 0; offset = 0; renderPage(); toast('已回到开头'); };
+$('#btnCount').onclick = () => {
+  set.count = !(set.count !== false); saveSet();
+  $('#btnCount').classList.toggle('on', set.count !== false);
+  $('#btnCount').textContent = set.count !== false ? '倒数3秒 ✓' : '倒数3秒';
+  toast(set.count !== false ? '开始前倒数 3 秒' : '点开始立刻滚动');
+};
+$('#hintDot').onclick = e => { e.stopPropagation(); exitFull(); };
+$('#guideOk').onclick = () => { $('#guide').classList.remove('on'); localStorage.setItem('tp_guide_seen', '1'); };
+
+/* 新功能实现 */
+function bumpSize(d){
+  set.fs = Math.max(24, Math.min(160, set.fs + d));
+  saveSet();
+  document.documentElement.style.setProperty('--fs', set.fs+'px');
+  $('#rngSize').value = set.fs;
+  renderPage();
+  toast('字号 ' + set.fs);
+}
+function enterFull(){
+  stop();
+  $('#bar').classList.add('hide');
+  $('#moreRow').classList.remove('on');
+  $('#btnMore').textContent = '更多 ▾';
+  const d = $('#hintDot');
+  d.classList.add('on'); d.classList.remove('dim');
+  setTimeout(() => d.classList.add('dim'), 2600);
+  toast('已经全屏，专心看稿\n轻点屏幕任意位置，按钮就回来');
+}
+function exitFull(){
+  $('#bar').classList.remove('hide');
+  $('#hintDot').classList.remove('on');
+  toast('按钮已恢复');
+}
+function startWithCount(){
+  if(set.count === false){ play(); return; }
+  const el = $('#countdown');
+  let n = 3;
+  el.textContent = n; el.classList.add('on');
+  const timer = setInterval(() => {
+    n--;
+    if(n > 0){ el.textContent = n; return; }
+    clearInterval(timer);
+    el.textContent = '开始';
+    setTimeout(() => { el.classList.remove('on'); play(); }, 320);
+  }, 800);
+}
+function fmtDur(sec){
+  if(!sec) return '';
+  const m = Math.floor(sec/60), s = Math.round(sec%60);
+  return m ? `${m} 分 ${s} 秒` : `${s} 秒`;
+}
 
 function applyTheme(){
   document.body.classList.toggle('light', set.theme==='light');
@@ -400,6 +531,10 @@ function applyTheme(){
   $('#btnTheme').textContent = set.theme==='dark' ? '黑底' : set.theme==='light' ? '白底' : '黄字';
   $('#btnMirrorX').classList.toggle('on', set.mx);
   $('#btnMirrorY').classList.toggle('on', set.my);
+  $('#btnCount').classList.toggle('on', set.count !== false);
+  $('#btnCount').textContent = set.count !== false ? '倒数3秒 ✓' : '倒数3秒';
+  $('#bar').classList.remove('hide');
+  $('#hintDot').classList.remove('on');
 }
 function applyMirror(){
   const s = $('#stage');
@@ -430,7 +565,7 @@ stage.addEventListener('touchend', e => {
   if(!tStart) return;
   const dx = (e.changedTouches[0].clientX - tStart.x);
   const dt = Date.now() - tStart.at;
-  if($('#bar').classList.contains('hide')){ $('#bar').classList.remove('hide'); tStart=null; return; }
+  if($('#bar').classList.contains('hide')){ exitFull(); tStart=null; return; }
   if(set.mode === 'page' && Math.abs(dx) > 45 && dt < 900){
     if(dx < 0 && page < sections.length-1){ page++; renderPage(); }
     else if(dx > 0 && page > 0){ page--; renderPage(); }
