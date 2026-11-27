@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="采访提词">
+<meta name="theme-color" content="#0b0b0d">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>采访提词器</title>
+<style>
+:root{
+  --bg:#0b0b0d; --fg:#f4f4f5; --dim:#8a8a92; --line:#34d399;
+  --accent:#34d399; --card:#16161a; --border:#2a2a30;
+  --fs:64px; --lh:1.5;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+body.light{--bg:#f7f7f5;--fg:#111;--dim:#6b6b70;--card:#fff;--border:#dcdce0}
+body.amber{--bg:#000;--fg:#ffb020}
+.view{display:none;flex-direction:column;height:100vh;height:100dvh}
+.view.on{display:flex}
+
+/* ---------- 稿件库 ---------- */
+header{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 14px) 16px 12px;
+  border-bottom:1px solid var(--border);flex:0 0 auto}
+header h1{font-size:17px;font-weight:600;margin:0;flex:1}
+.btn{border:1px solid var(--border);background:var(--card);color:var(--fg);
+  font-size:14px;padding:8px 12px;border-radius:10px;font-family:inherit}
+.btn.primary{background:var(--accent);color:#04140d;border-color:var(--accent);font-weight:600}
+.btn:active{opacity:.7}
+.list{flex:1;overflow-y:auto;padding:8px 16px 30px;-webkit-overflow-scrolling:touch}
+.doc{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin:10px 0;
+  display:flex;align-items:center;gap:12px}
+.doc .t{flex:1;min-width:0}
+.doc .name{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc .meta{font-size:12px;color:var(--dim);margin-top:4px}
+.doc .del{color:#f87171;font-size:13px;padding:6px}
+.empty{color:var(--dim);text-align:center;padding:60px 20px;font-size:14px;line-height:1.8}
+
+/* ---------- 编辑 ---------- */
+#editArea{flex:1;width:100%;border:0;background:var(--bg);color:var(--fg);
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;line-height:1.7;
+  padding:14px 16px calc(env(safe-area-inset-bottom) + 20px);resize:none;outline:none;
+  -webkit-user-select:text;user-select:text}
+.hint{font-size:12px;color:var(--dim);padding:8px 16px;border-bottom:1px solid var(--border)}
+
+/* ---------- 提词 ---------- */
+#stage{position:relative;flex:1;overflow:hidden;background:var(--bg)}
+#stage.mx{transform:scaleX(-1)}
+#stage.my{transform:scaleY(-1)}
+#inner{position:absolute;left:0;right:0;top:0;padding:0 max(18px, env(safe-area-inset-left)) 0 max(18px, env(safe-area-inset-right));
+  font-size:var(--fs);line-height:var(--lh);font-weight:600;letter-spacing:.01em;
+  will-change:transform;text-align:left;color:var(--fg)}
+#inner .sec{margin:0 0 1.1em}
+#inner h2{font-size:.62em;color:var(--dim);font-weight:600;margin:.2em 0 .5em}
+#inner p{margin:0 0 .55em}
+#inner .b{font-weight:800}
+#inner .pause{color:var(--accent);font-size:.55em;letter-spacing:.3em;opacity:.9}
+#readline{position:absolute;left:0;right:0;height:0;border-top:2px solid var(--line);
+  box-shadow:0 0 12px rgba(52,211,153,.55);pointer-events:none;opacity:.85}
+#readline:before,#readline:after{content:"";position:absolute;top:-6px;width:0;height:0;
+  border:6px solid transparent}
+#readline:before{left:0;border-left-color:var(--line)}
+#readline:after{right:0;border-right-color:var(--line)}
+
+#bar{flex:0 0 auto;display:flex;flex-direction:column;gap:8px;
+  padding:8px 12px calc(env(safe-area-inset-bottom) + 8px);
+  background:rgba(20,20,24,.92);border-top:1px solid var(--border);
+  transition:transform .22s ease,opacity .22s ease}
+body.light #bar{background:rgba(255,255,255,.94)}
+#bar.hide{transform:translateY(110%);opacity:0;pointer-events:none}
+.row{display:flex;gap:8px;align-items:center}
+.row .grow{flex:1}
+.pill{border:1px solid var(--border);background:transparent;color:var(--fg);
+  font-family:inherit;font-size:13px;padding:7px 10px;border-radius:9px;white-space:nowrap}
+.pill.on{background:var(--accent);color:#04140d;border-color:var(--accent);font-weight:600}
+.pill:active{opacity:.65}
+.slider{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.slider label{font-size:11px;color:var(--dim);white-space:nowrap}
+input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:22px}
+#pageinfo{font-size:12px;color:var(--dim);text-align:center}
+.toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);
+  background:rgba(0,0,0,.82);color:#fff;font-size:13px;padding:9px 16px;border-radius:20px;
+  opacity:0;transition:opacity .2s;pointer-events:none;z-index:99}
+.toast.on{opacity:1}
+@media (orientation:landscape){
+  #inner{padding-left:max(24px, env(safe-area-inset-left));padding-right:max(24px, env(safe-area-inset-right))}
+}
+</style>
+</head>
+<body>
+
+<!-- 稿件库 -->
+<div class="view on" id="v-lib">
+  <header>
+    <h1>采访提词</h1>
+    <button class="btn" id="btnImport">导入</button>
+    <button class="btn primary" id="btnNew">新建</button>
+  </header>
+  <div class="list" id="docList"></div>
+  <input type="file" id="fileInput" accept=".md,.txt,text/plain" multiple hidden>
+</div>
+
+<!-- 编辑 -->
+<div class="view" id="v-edit">
+  <header>
+    <button class="btn" id="btnBackLib">取消</button>
+    <h1 id="editTitle" style="font-size:15px">编辑稿件</h1>
+    <button class="btn primary" id="btnSave">保存</button>
+  </header>
+  <div class="hint">一行一个短句最稳；单独一行 <b>---</b> = 分页（一屏一题）；[停] 会显示为停顿标记；**粗体** 会加粗。</div>
+  <textarea id="editArea" spellcheck="false"></textarea>
+</div>
+
+<!-- 提词 -->
+<div class="view" id="v-prompt">
+  <div id="stage">
+    <div id="inner"></div>
+    <div id="readline"></div>
+  </div>
+  <div id="bar">
+    <div class="row">
+      <button class="pill on" id="btnMode">分页</button>
+      <button class="pill" id="btnPlay">▶︎ 开始</button>
+      <button class="pill grow" id="btnEdit2">编辑</button>
+      <button class="pill" id="btnBackLib2">返回</button>
+    </div>
+    <div class="row">
+      <div class="slider"><label>字号</label><input type="range" id="rngSize" min="24" max="160" step="2"></div>
+      <div class="slider"><label>速度</label><input type="range" id="rngSpeed" min="5" max="160" step="5"></div>
+    </div>
+    <div class="row">
+      <button class="pill" id="btnMirrorX">左右镜像</button>
+      <button class="pill" id="btnMirrorY">上下镜像</button>
+      <button class="pill" id="btnTheme">黑底</button>
+      <button class="pill grow" id="btnHideBar">隐藏控制条</button>
+    </div>
+    <div id="pageinfo"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const LS_DOCS = 'tp_docs_v1', LS_SET = 'tp_settings_v1';
+
+/* ---------- 设置 ---------- */
+const defSet = {fs:64, speed:40, mode:'page', theme:'dark', mx:false, my:false};
+let set = Object.assign({}, defSet, JSON.parse(localStorage.getItem(LS_SET) || '{}'));
+const saveSet = () => localStorage.setItem(LS_SET, JSON.stringify(set));
+
+/* ---------- 稿件 ---------- */
+let docs = JSON.parse(localStorage.getItem(LS_DOCS) || '[]');
+const saveDocs = () => localStorage.setItem(LS_DOCS, JSON.stringify(docs));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+
+function fmtTime(t){
+  const d = new Date(t), n = new Date();
+  const p = x => String(x).padStart(2,'0');
+  return (d.toDateString() === n.toDateString() ? '今天 ' : '') + `${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function renderLib(){
+  const box = $('#docList');
+  if(!docs.length){
+    box.innerHTML = '<div class="empty">还没有稿件。<br>点右上「新建」写一篇，或「导入」.md / .txt 文件。</div>';
+    return;
+  }
+  box.innerHTML = '';
+  docs.sort((a,b)=>b.updated-a.updated).forEach(d=>{
+    const el = document.createElement('div');
+    el.className = 'doc';
+    el.innerHTML = `<div class="t"><div class="name"></div><div class="meta"></div></div>
+                    <button class="btn primary go">提词</button><button class="del">删除</button>`;
+    el.querySelector('.name').textContent = d.title;
+    const pages = d.body.split(/\n\s*---\s*\n/).length;
+    el.querySelector('.meta').textContent = `${fmtTime(d.updated)} · ${d.body.length} 字 · ${pages} 屏`;
+    el.querySelector('.go').onclick = () => openPrompt(d.id);
+    el.querySelector('.del').onclick = () => {
+      if(confirm('删除《' + d.title + '》？')){ docs = docs.filter(x=>x.id!==d.id); saveDocs(); renderLib(); }
+    };
+    box.appendChild(el);
+  });
+}
+
+/* ---------- 视图 ---------- */
+function show(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on', v.id===id));
+}
+let editingId = null;
+function openEdit(doc){
+  editingId = doc ? doc.id : null;
+  $('#editTitle').textContent = doc ? doc.title : '新建稿件';
+  $('#editArea').value = doc ? doc.body : '';
+  show('v-edit');
+  setTimeout(()=>$('#editArea').focus(), 100);
+}
+$('#btnNew').onclick = () => openEdit(null);
+$('#btnBackLib').onclick = () => { show('v-lib'); renderLib(); };
+$('#btnSave').onclick = () => {
+  const body = $('#editArea').value;
+  if(!body.trim()){ toast('内容为空'); return; }
+  const firstLine = body.split('\n').find(l=>l.trim()) || '未命名';
+  const title = firstLine.replace(/^#+\s*/,'').replace(/\*\*/g,'').slice(0,24);
+  if(editingId){
+    const d = docs.find(x=>x.id===editingId);
+    d.body = body; d.title = title; d.updated = Date.now();
+  }else{
+    docs.push({id:uid(), title, body, updated:Date.now()});
+  }
+  saveDocs(); show('v-lib'); renderLib(); toast('已保存');
+};
+$('#btnImport').onclick = () => $('#fileInput').click();
+$('#fileInput').onchange = async e => {
+  for(const f of e.target.files){
+    const text = await f.text();
+    const firstLine = text.split('\n').find(l=>l.trim()) || f.name;
+    docs.push({id:uid(), title:firstLine.replace(/^#+\s*/,'').replace(/\*\*/g,'').slice(0,24) || f.name,
+               body:text, updated:Date.now()});
+  }
+  saveDocs(); renderLib(); e.target.value=''; toast('导入完成');
+};
+
+/* ---------- 提词器 ---------- */
+let cur = null;          // 当前稿件
+let sections = [];       // 分页数组（HTML）
+let page = 0;            // 当前页
+let playing = false;
+let offset = 0;          // 滚动模式位移
+let lastT = 0, raf = 0;
+let wakeLock = null;
+
+function inline(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;')
+          .replace(/\*\*(.+?)\*\*/g,'<span class="b">$1</span>')
+          .replace(/\[停\]/g,'<span class="pause">● 停 ●</span>');
+}
+function md2html(md){
+  return md.split('\n').map(line=>{
+    let l = line.trim();
+    if(!l) return '';
+    if(/^#{1,6}\s/.test(l)) return `<h2>${inline(l.replace(/^#+\s*/,''))}</h2>`;
+    if(/^[-*]\s/.test(l)) return `<p>· ${inline(l.replace(/^[-*]\s*/,''))}</p>`;
+    if(/^\d+[.、]\s/.test(l)) return `<p>${inline(l)}</p>`;
+    return `<p>${inline(l)}</p>`;
+  }).filter(Boolean).join('');
+}
+
+function openPrompt(id){
+  cur = docs.find(d=>d.id===id);
+  if(!cur) return;
+  sections = cur.body.split(/\n\s*---\s*\n/).map(md2html);
+  page = 0; offset = 0; playing = false;
+  show('v-prompt');
+  applyTheme(); applyMirror();
+  $('#rngSize').value = set.fs;
+  $('#rngSpeed').value = set.speed;
+  $('#btnMode').classList.toggle('on', set.mode==='page');
+  $('#btnMode').textContent = set.mode==='page' ? '分页' : '滚动';
+  document.documentElement.style.setProperty('--fs', set.fs+'px');
+  renderPage();
+  requestWakeLock();
+}
+
+function renderPage(){
+  const inner = $('#inner');
+  const stage = $('#stage');
+  const H = stage.clientHeight, W = stage.clientWidth;
+  if(set.mode === 'page'){
+    inner.style.transform = 'none';
+    inner.innerHTML = `<div class="sec">${sections[page] || ''}</div>`;
+    // 自动缩放：内容高于可视区就降字号
+    let fs = set.fs;
+    document.documentElement.style.setProperty('--fs', fs+'px');
+    let guard = 0;
+    while(inner.scrollHeight > H * 0.94 && fs > 24 && guard++ < 60){
+      fs -= 2; document.documentElement.style.setProperty('--fs', fs+'px');
+    }
+    inner.style.paddingTop = Math.max(0, (H - inner.scrollHeight)/2) + 'px';
+    $('#pageinfo').textContent = `${page+1} / ${sections.length}　（点屏幕播放/暂停，左右滑翻页）`;
+    $('#readline').style.display = 'none';
+  }else{
+    inner.innerHTML = sections.map(s=>`<div class="sec">${s}</div>`).join('');
+    document.documentElement.style.setProperty('--fs', set.fs+'px');
+    inner.style.paddingTop = '45vh';
+    inner.style.paddingBottom = '60vh';
+    maxOffset = Math.max(0, inner.scrollHeight - H);
+    offset = Math.min(offset, maxOffset);
+    inner.style.transform = `translateY(${-offset}px)`;
+    $('#pageinfo').textContent = `连续滚动　${(offset/1000).toFixed(1)} 千像素`;
+    $('#readline').style.display = 'block';
+  }
+}
+
+let maxOffset = 0;
+function tick(t){
+  if(!playing){ raf = 0; return; }
+  const dt = lastT ? Math.min(0.1, (t-lastT)/1000) : 0;
+  lastT = t;
+  if(set.mode === 'page'){
+    // 分页模式：不自动滚，按速度换算停留时间后自动翻页
+    raf = requestAnimationFrame(tick);
+    return;
+  }
+  offset += set.speed * dt;
+  if(offset >= maxOffset){ offset = maxOffset; stop(); }
+  $('#inner').style.transform = `translateY(${-offset}px)`;
+  $('#pageinfo').textContent = `连续滚动　${(offset/1000).toFixed(1)} 千像素`;
+  raf = requestAnimationFrame(tick);
+}
+function play(){
+  if(playing) return;
+  playing = true; lastT = 0;
+  $('#btnPlay').textContent = '❚❚ 暂停';
+  if(set.mode === 'page'){
+    // 分页自动播放：按每页字数估算停留时间
+    autoPage();
+  }else{
+    raf = requestAnimationFrame(tick);
+  }
+}
+function stop(){
+  playing = false;
+  $('#btnPlay').textContent = '▶︎ 开始';
+  if(raf){ cancelAnimationFrame(raf); raf = 0; }
+  if(autoTimer){ clearTimeout(autoTimer); autoTimer = 0; }
+}
+let autoTimer = 0;
+function autoPage(){
+  if(!playing) return;
+  const text = (sections[page]||'').replace(/<[^>]+>/g,'');
+  const ms = Math.max(2500, text.length / 4.2 * 1000); // 约 4.2 字/秒
+  autoTimer = setTimeout(()=>{
+    if(!playing) return;
+    if(page < sections.length - 1){ page++; renderPage(); autoPage(); }
+    else stop();
+  }, ms);
+}
+
+/* ---------- 交互 ---------- */
+$('#btnMode').onclick = () => {
+  set.mode = set.mode === 'page' ? 'scroll' : 'page';
+  saveSet(); stop();
+  $('#btnMode').classList.toggle('on', set.mode==='page');
+  $('#btnMode').textContent = set.mode==='page' ? '分页' : '滚动';
+  if(set.mode==='scroll') offset = 0;
+  renderPage();
+};
+$('#btnPlay').onclick = () => playing ? stop() : play();
+$('#btnBackLib2').onclick = () => { stop(); releaseWakeLock(); show('v-lib'); renderLib(); };
+$('#btnEdit2').onclick = () => { stop(); releaseWakeLock(); openEdit(cur); };
+$('#rngSize').oninput = e => {
+  set.fs = +e.target.value; saveSet();
+  document.documentElement.style.setProperty('--fs', set.fs+'px');
+  renderPage();
+};
+$('#rngSpeed').oninput = e => { set.speed = +e.target.value; saveSet(); };
+$('#btnMirrorX').onclick = () => { set.mx = !set.mx; saveSet(); applyMirror();
+  $('#btnMirrorX').classList.toggle('on', set.mx); };
+$('#btnMirrorY').onclick = () => { set.my = !set.my; saveSet(); applyMirror();
+  $('#btnMirrorY').classList.toggle('on', set.my); };
+$('#btnTheme').onclick = () => {
+  const order = ['dark','light','amber'];
+  set.theme = order[(order.indexOf(set.theme)+1) % order.length];
+  saveSet(); applyTheme();
+  $('#btnTheme').textContent = set.theme==='dark' ? '黑底' : set.theme==='light' ? '白底' : '黄字';
+};
+$('#btnHideBar').onclick = () => $('#bar').classList.add('hide');
+
+function applyTheme(){
+  document.body.classList.toggle('light', set.theme==='light');
+  document.body.classList.toggle('amber', set.theme==='amber');
+  $('#btnTheme').textContent = set.theme==='dark' ? '黑底' : set.theme==='light' ? '白底' : '黄字';
+  $('#btnMirrorX').classList.toggle('on', set.mx);
+  $('#btnMirrorY').classList.toggle('on', set.my);
+}
+function applyMirror(){
+  const s = $('#stage');
+  s.classList.toggle('mx', set.mx);
+  s.classList.toggle('my', set.my);
+}
+
+/* 点屏幕：播放/暂停；分页模式左右滑翻页；滚动模式上下拖 */
+let tStart = null, moved = false;
+const stage = $('#stage');
+stage.addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  tStart = {x:t.clientX, y:t.clientY, at:Date.now()};
+  moved = false;
+}, {passive:true});
+stage.addEventListener('touchmove', e => {
+  if(!tStart) return;
+  const t = e.touches[0];
+  const dx = t.clientX - tStart.x, dy = t.clientY - tStart.y;
+  if(Math.abs(dx) > 8 || Math.abs(dy) > 8) moved = true;
+  if(set.mode === 'scroll' && playing === false){
+    offset = Math.max(0, Math.min(maxOffset, offset - dy*0.9));
+    $('#inner').style.transform = `translateY(${-offset}px)`;
+    tStart.y = t.clientY;
+  }
+}, {passive:true});
+stage.addEventListener('touchend', e => {
+  if(!tStart) return;
+  const dx = (e.changedTouches[0].clientX - tStart.x);
+  const dt = Date.now() - tStart.at;
+  if($('#bar').classList.contains('hide')){ $('#bar').classList.remove('hide'); tStart=null; return; }
+  if(set.mode === 'page' && Math.abs(dx) > 45 && dt < 900){
+    if(dx < 0 && page < sections.length-1){ page++; renderPage(); }
+    else if(dx > 0 && page > 0){ page--; renderPage(); }
+  }else if(!moved && dt < 350){
+    playing ? stop() : play();
+  }
+  tStart = null;
+}, {passive:true});
+
+/* 外接键盘 / 蓝牙翻页器（iPad 或带键盘时有效） */
+document.addEventListener('keydown', e => {
+  if(!$('#v-prompt').classList.contains('on')) return;
+  if(e.key === ' ' || e.key === 'PageDown'){ e.preventDefault(); playing ? stop() : play(); }
+  else if(e.key === 'ArrowRight' && set.mode==='page'){ page = Math.min(sections.length-1, page+1); renderPage(); }
+  else if(e.key === 'ArrowLeft' && set.mode==='page'){ page = Math.max(0, page-1); renderPage(); }
+  else if(e.key === 'ArrowDown'){ offset = Math.min(maxOffset, offset+80); $('#inner').style.transform = `translateY(${-offset}px)`; }
+  else if(e.key === 'ArrowUp'){ offset = Math.max(0, offset-80); $('#inner').style.transform = `translateY(${-offset}px)`; }
+});
+
+/* 常亮 */
+async function requestWakeLock(){
+  try{
+    if('wakeLock' in navigator){ wakeLock = await navigator.wakeLock.request('screen'); }
+  }catch(e){}
+}
+function releaseWakeLock(){ if(wakeLock){ wakeLock.release().catch(()=>{}); wakeLock = null; } }
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'visible' && $('#v-prompt').classList.contains('on')) requestWakeLock();
+});
+
+/* 转屏重排 */
+window.addEventListener('resize', () => { if($('#v-prompt').classList.contains('on')) renderPage(); });
+window.addEventListener('orientationchange', () => setTimeout(()=>{ if($('#v-prompt').classList.contains('on')) renderPage(); }, 250));
+
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg; t.classList.add('on');
+  setTimeout(()=>t.classList.remove('on'), 1400);
+}
+
+/* 启动 */
+renderLib();
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+if(location.hash === '#new') openEdit(null);
+})();
+</script>
+</body>
+</html>
